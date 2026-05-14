@@ -1,0 +1,196 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Flow Pomodoro</title>
+  <link rel="stylesheet" href="style.css" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link href="https://fonts.googleapis.com/css2?family=DM+Serif+Display:ital@0;1&family=DM+Mono:wght@300;400;500&family=Lora:ital,wght@0,400;0,500;1,400&display=swap" rel="stylesheet" />
+</head>
+<body>
+
+  <!-- Ambient canvas background -->
+  <canvas id="particles-canvas"></canvas>
+
+  <!-- Gradient orbs -->
+  <div class="orb orb-1"></div>
+  <div class="orb orb-2"></div>
+  <div class="orb orb-3"></div>
+
+  <!-- Header -->
+  <header class="header">
+    <div class="header-left">
+      <span class="logo">◎ flow pomodoro</span>
+    </div>
+    <div class="header-center">
+      <div class="realtime-clock" id="realtime-clock">00:00</div>
+    </div>
+    <div class="header-right">
+      <button class="icon-btn" id="theme-toggle" title="Toggle theme" aria-label="Toggle theme">
+        <span class="theme-icon">☽</span>
+      </button>
+      <button class="icon-btn" id="settings-btn" title="Settings" aria-label="Settings">
+        <span>⚙</span>
+      </button>
+    </div>
+  </header>
+
+  <!-- Settings Modal -->
+  <div class="modal-overlay" id="settings-modal">
+    <div class="modal-card">
+      <div class="modal-header">
+        <h3>Timer Settings</h3>
+        <button class="icon-btn close-btn" id="close-settings">✕</button>
+      </div>
+      <div class="modal-body">
+        <div class="setting-row">
+          <label>Focus Duration</label>
+          <div class="input-group">
+            <input type="number" id="focus-duration" min="1" max="99" value="25" />
+            <span>min</span>
+          </div>
+        </div>
+        <div class="setting-row">
+          <label>Short Break</label>
+          <div class="input-group">
+            <input type="number" id="short-break-duration" min="1" max="30" value="5" />
+            <span>min</span>
+          </div>
+        </div>
+        <div class="setting-row">
+          <label>Long Break</label>
+          <div class="input-group">
+            <input type="number" id="long-break-duration" min="1" max="60" value="15" />
+            <span>min</span>
+          </div>
+        </div>
+        <div class="setting-row">
+          <label>Sessions before Long Break</label>
+          <div class="input-group">
+            <input type="number" id="sessions-before-long" min="2" max="8" value="4" />
+            <span>sessions</span>
+          </div>
+        </div>
+        <button class="save-btn" id="save-settings">Save Changes</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Main App -->
+  <main class="app">
+
+    <!-- Mode Tabs -->
+    <div class="mode-tabs">
+      <button class="mode-tab active" data-mode="focus">Focus</button>
+      <button class="mode-tab" data-mode="short-break">Short Break</button>
+      <button class="mode-tab" data-mode="long-break">Long Break</button>
+    </div>
+
+    <!-- Timer Card -->
+    <div class="timer-card">
+
+      <!-- Progress Ring -->
+      <div class="ring-container">
+        <svg class="progress-ring" viewBox="0 0 260 260" xmlns="http://www.w3.org/2000/svg">
+          <defs>
+            <linearGradient id="ring-gradient" x1="0%" y1="0%" x2="100%" y2="100%">
+              <stop offset="0%" class="grad-stop-1" />
+              <stop offset="100%" class="grad-stop-2" />
+            </linearGradient>
+            <filter id="glow">
+              <feGaussianBlur stdDeviation="3" result="coloredBlur"/>
+              <feMerge>
+                <feMergeNode in="coloredBlur"/>
+                <feMergeNode in="SourceGraphic"/>
+              </feMerge>
+            </filter>
+          </defs>
+          <!-- Track ring -->
+          <circle class="ring-track" cx="130" cy="130" r="110" />
+          <!-- Progress ring -->
+          <circle class="ring-progress" id="ring-progress" cx="130" cy="130" r="110"
+            stroke-dasharray="691.15"
+            stroke-dashoffset="0"
+            filter="url(#glow)" />
+        </svg>
+
+        <!-- Timer display inside ring -->
+        <div class="timer-display">
+          <div class="timer-time" id="timer-display">25:00</div>
+          <div class="timer-mode-label" id="timer-mode-label">Focus</div>
+        </div>
+      </div>
+
+      <!-- Session dots -->
+      <div class="session-dots" id="session-dots">
+        <span class="dot active"></span>
+        <span class="dot"></span>
+        <span class="dot"></span>
+        <span class="dot"></span>
+      </div>
+
+      <!-- Controls -->
+      <div class="controls">
+        <button class="ctrl-btn secondary" id="reset-btn" title="Reset (R)" aria-label="Reset">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <polyline points="1 4 1 10 7 10"></polyline>
+            <path d="M3.51 15a9 9 0 1 0 .49-3.51"></path>
+          </svg>
+        </button>
+
+        <button class="ctrl-btn primary" id="start-pause-btn" aria-label="Start/Pause (Space)">
+          <svg class="icon-play" viewBox="0 0 24 24" fill="currentColor">
+            <polygon points="5 3 19 12 5 21 5 3"></polygon>
+          </svg>
+          <svg class="icon-pause hidden" viewBox="0 0 24 24" fill="currentColor">
+            <rect x="6" y="4" width="4" height="16"></rect>
+            <rect x="14" y="4" width="4" height="16"></rect>
+          </svg>
+        </button>
+
+        <button class="ctrl-btn secondary" id="skip-btn" title="Skip session" aria-label="Skip">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <polygon points="5 4 15 12 5 20 5 4"></polygon>
+            <line x1="19" y1="5" x2="19" y2="19"></line>
+          </svg>
+        </button>
+      </div>
+
+      <!-- Keyboard hint -->
+      <div class="kbd-hint">
+        <kbd>Space</kbd> play/pause &nbsp;·&nbsp; <kbd>R</kbd> reset
+      </div>
+    </div>
+
+    <!-- Quote -->
+    <div class="quote-card" id="quote-card">
+      <p class="quote-text" id="quote-text">"The secret of getting ahead is getting started."</p>
+      <span class="quote-author" id="quote-author">— Mark Twain</span>
+    </div>
+
+    <!-- Stats -->
+    <div class="stats-row">
+      <div class="stat-card">
+        <div class="stat-icon">◎</div>
+        <div class="stat-value" id="stat-sessions">0</div>
+        <div class="stat-label">Sessions Today</div>
+      </div>
+      <div class="stat-divider"></div>
+      <div class="stat-card">
+        <div class="stat-icon">⏱</div>
+        <div class="stat-value" id="stat-time">0 min</div>
+        <div class="stat-label">Focus Time</div>
+      </div>
+    </div>
+
+  </main>
+
+  <!-- Notification toast -->
+  <div class="toast" id="toast">
+    <span id="toast-msg">Session complete!</span>
+  </div>
+
+  <script src="script.js"></script>
+</body>
+</html>
